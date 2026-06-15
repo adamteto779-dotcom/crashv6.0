@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Crash v6.0</title>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Crash AI">
+<meta name="theme-color" content="#3b82f6">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#07101e;--s1:#0d1829;--s2:#132035;--blue:#3b82f6;--green:#22c55e;--red:#ef4444;--yellow:#f59e0b;--purple:#a855f7;--text:#f1f5f9;--muted:#64748b;--border:#1e3050;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;}
+
+/* LOGIN */
+.pin-screen{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;}
+.pin-screen.hide{display:none;}
+.pin-error{color:var(--red);font-size:12px;min-height:16px;text-align:center;margin-top:10px;}
+.login-field{display:flex;align-items:center;background:var(--s2);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:12px;}
+.login-field input{flex:1;background:transparent;border:none;color:var(--text);padding:14px 8px;font-size:16px;outline:none;}
+.login-icon{padding:0 12px;font-size:18px;color:var(--muted);}
+.login-btn{width:100%;background:var(--blue);color:white;border:none;border-radius:12px;padding:16px;font-size:16px;font-weight:800;cursor:pointer;touch-action:manipulation;}
+
+/* HEADER */
+.hdr{background:var(--s1);border-bottom:1px solid var(--border);padding:6px 10px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.hdr-l{font-size:13px;font-weight:800;color:var(--blue);}
+.hdr-r{display:flex;gap:5px;align-items:center;}
+.pill{background:var(--s2);border:1px solid var(--border);border-radius:16px;padding:2px 7px;font-size:11px;color:var(--muted);}
+.pill b{color:var(--text);}
+.icon-btn{background:var(--s2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:3px 7px;font-size:13px;cursor:pointer;touch-action:manipulation;}
+
+/* SESSION */
+.ses-row{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px 8px;background:var(--s1);border-bottom:1px solid var(--border);flex-shrink:0;}
+.ses-btn{border:none;border-radius:9px;font-size:13px;font-weight:800;padding:8px;cursor:pointer;touch-action:manipulation;}
+.btn-start{background:var(--green);color:white;}
+.btn-end{background:var(--red);color:white;}
+.btn-start:disabled,.btn-end:disabled{opacity:.3;}
+
+/* STARS */
+.stars-row{background:var(--s2);border-bottom:1px solid var(--border);padding:4px 10px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;}
+.den-pill{font-size:10px;padding:2px 7px;border-radius:10px;border:1px solid var(--muted);font-weight:700;}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--border);flex-shrink:0;}
+.stat{background:var(--s1);padding:4px 2px;text-align:center;border-left:1px solid var(--border);}
+.stat:last-child{border-left:none;}
+.sn{font-size:15px;font-weight:800;}
+.sl{font-size:9px;color:var(--muted);}
+
+/* PHASE */
+.phase{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--border);flex-shrink:0;}
+.ph{background:var(--s2);padding:3px 2px;text-align:center;border-left:1px solid var(--border);}
+.ph:last-child{border-left:none;}
+.phn{font-size:11px;font-weight:700;color:var(--muted);}
+.phl{font-size:9px;color:var(--muted);}
+
+/* SIGNAL BOX */
+.sig-wrap{padding:4px 8px;background:var(--s1);border-bottom:1px solid var(--border);flex-shrink:0;}
+.sig-box{border-radius:8px;padding:5px 8px;display:flex;align-items:center;gap:8px;border:1px solid var(--border);background:var(--s2);}
+.sig-mid{flex:1;}
+.sig-val{font-size:17px;font-weight:800;color:var(--muted);}
+.sig-type{font-size:10px;color:var(--muted);}
+.sig-r{text-align:left;}
+.sig-pct{font-size:16px;font-weight:800;color:var(--muted);}
+.sig-lbl{font-size:9px;color:var(--muted);}
+.sig-diff{font-size:10px;font-weight:700;}
+
+/* BARS */
+.bars{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--border);flex-shrink:0;}
+.bar-item{background:var(--s1);padding:3px 8px;border-left:1px solid var(--border);}
+.bar-item:last-child{border-left:none;}
+.bar-lbl{font-size:9px;color:var(--muted);margin-bottom:2px;}
+.bar-track{background:var(--bg);border-radius:3px;height:5px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:3px;}
+.bar-pct{font-size:11px;font-weight:700;margin-top:2px;}
+
+/* CHIPS */
+.q-chips{padding:3px 6px;background:var(--s2);border-bottom:1px solid var(--border);display:flex;gap:3px;flex-wrap:wrap;flex-shrink:0;min-height:22px;}
+.chip{font-size:9px;padding:1px 5px;border-radius:8px;border:1px solid;font-weight:700;}
+
+/* NUMPAD */
+.numpad-wrap{flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0;}
+.disp-row{padding:4px 8px;display:flex;align-items:center;gap:8px;background:var(--s1);border-bottom:1px solid var(--border);flex-shrink:0;}
+.j-badge{background:var(--blue);color:white;border-radius:8px;padding:4px 9px;font-size:13px;font-weight:800;}
+.disp{flex:1;background:var(--bg);border:2px solid var(--border);border-radius:10px;padding:6px 10px;font-size:24px;font-weight:800;text-align:center;color:var(--text);min-height:42px;}
+.numpad{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(5,1fr);gap:4px;padding:6px;min-height:0;}
+.nk{background:var(--s2);border:1px solid var(--border);border-radius:10px;font-size:19px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);touch-action:manipulation;}
+.nk.del{color:var(--red);}
+.nk.dot{color:var(--muted);}
+.nk.ok{background:var(--green);color:white;font-size:22px;border:none;}
+.nk.ok:disabled{background:#0f2d1a;color:#1d5c35;}
+.nk.clr{background:var(--s1);color:var(--muted);font-size:13px;}
+
+/* OVERLAYS */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:200;flex-direction:column;}
+.overlay.show{display:flex;}
+.ov-hdr{background:var(--s1);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);flex-shrink:0;}
+.ov-list{flex:1;overflow-y:auto;padding:8px;}
+.hi{background:var(--s1);border:1px solid var(--border);border-radius:8px;padding:6px 10px;display:flex;gap:8px;align-items:center;margin-bottom:4px;}
+.hi-j{color:var(--muted);font-size:11px;min-width:26px;}
+.hi-v{font-weight:800;font-size:13px;min-width:52px;}
+.hi-v.up{color:var(--green);}
+.hi-v.dn{color:var(--red);}
+.hi-v.ex{color:var(--yellow);}
+.hi-t{flex:1;font-size:10px;color:var(--muted);}
+.hi-s{font-size:11px;font-weight:800;min-width:55px;text-align:center;}
+.hi-tm{font-size:10px;color:var(--muted);}
+.ov-btm{background:var(--s1);padding:8px 12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid var(--border);flex-shrink:0;}
+.ov-btn{border:1px solid var(--border);border-radius:8px;padding:10px;font-size:12px;font-weight:700;cursor:pointer;text-align:center;background:var(--s2);touch-action:manipulation;}
+.set-inner{flex:1;overflow-y:auto;padding:14px;}
+.set-card{background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px;}
+.set-title{font-size:13px;font-weight:800;color:var(--blue);margin-bottom:10px;}
+.set-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);}
+.set-row:last-child{border-bottom:none;}
+.set-lbl{font-size:12px;color:var(--muted);}
+.set-val{font-size:12px;font-weight:700;}
+.del-btn{background:var(--red);color:white;border:none;border-radius:8px;padding:12px;font-size:13px;font-weight:800;width:100%;cursor:pointer;touch-action:manipulation;margin-top:8px;}
+.copy-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:500;align-items:center;justify-content:center;padding:16px;}
+.copy-modal.show{display:flex;}
+.copy-box{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:16px;width:100%;max-width:400px;}
+.copy-box h3{color:var(--blue);margin-bottom:10px;font-size:15px;}
+.copy-ta{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px;font-size:12px;min-height:100px;resize:none;direction:ltr;text-align:left;}
+.copy-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
+.copy-btn{border:none;border-radius:8px;padding:10px;font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation;}
+.rep-card{background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;}
+.rep-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);}
+.rep-row:last-child{border-bottom:none;}
+.rep-lbl{font-size:12px;color:var(--muted);}
+.rep-val{font-size:13px;font-weight:700;}
+.rep-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+.rep-btn{border:none;border-radius:10px;padding:12px;font-size:13px;font-weight:800;cursor:pointer;touch-action:manipulation;}
+.toast{position:fixed;top:56px;left:50%;transform:translateX(-50%);background:var(--blue);color:white;padding:8px 16px;border-radius:20px;font-size:13px;font-weight:700;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;}
+.spinner{width:12px;height:12px;border:2px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;display:inline-block;vertical-align:middle;margin-left:4px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="pin-screen" id="pinScreen">
+  <div style="text-align:center;margin-bottom:24px;">
+    <div style="font-size:52px;">⚡</div>
+    <div style="font-size:22px;font-weight:800;color:var(--blue);margin-top:6px;">Crash v6.0</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:4px;">Q1→Q25 | مؤشرات متكيّفة | AI</div>
+  </div>
+  <div style="width:100%;max-width:320px;">
+    <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">👤 المعرّف</div>
+    <div class="login-field">
+      <div class="login-icon">🆔</div>
+      <input id="loginId" type="text" autocomplete="off" placeholder="أدخل المعرّف">
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">🔒 كلمة السر</div>
+    <div class="login-field">
+      <div class="login-icon">🔑</div>
+      <input id="loginPass" type="password" autocomplete="off" placeholder="أدخل كلمة السر">
+      <button id="togglePass" style="background:none;border:none;color:var(--muted);padding:0 12px;font-size:16px;cursor:pointer;">👁</button>
+    </div>
+    <button class="login-btn" id="loginBtn">دخول ⚡</button>
+    <div class="pin-error" id="pinError"></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="mainApp" style="display:none;flex-direction:column;height:100%;flex:1;">
+
+<div class="hdr">
+  <div class="hdr-l">⚡ Crash v6.0 <span style="color:var(--purple);font-size:10px;">AI</span></div>
+  <div class="hdr-r">
+    <div class="pill">🕐 <b id="clk">--:--</b></div>
+    <div class="pill" id="sesState" style="color:var(--muted)">⏸</div>
+    <button class="icon-btn" id="histBtn">📋</button>
+    <button class="icon-btn" id="setBtn">⚙️</button>
+    <button class="icon-btn" id="lockBtn">🔒</button>
+  </div>
+</div>
+
+<div class="ses-row">
+  <button class="ses-btn btn-start" id="btnStart">▶ ابدأ</button>
+  <button class="ses-btn btn-end" id="btnEnd" disabled>⏹ انتهاء</button>
+</div>
+
+<div class="stars-row" id="starsRow">
+  <div style="display:flex;align-items:center;gap:8px;">
+    <span id="starsV" style="font-size:14px;">⭐⭐⭐</span>
+    <div>
+      <div id="crowdB" style="font-size:11px;font-weight:700;">--</div>
+      <div id="dayB" style="font-size:9px;color:var(--muted);">--</div>
+    </div>
+  </div>
+  <div class="den-pill" id="denPill">--</div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="sn" id="sT" style="color:var(--blue)">0</div><div class="sl">جولات</div></div>
+  <div class="stat"><div class="sn" id="sU" style="color:var(--green)">0</div><div class="sl">UP</div></div>
+  <div class="stat"><div class="sn" id="sD" style="color:var(--red)">0</div><div class="sl">DOWN</div></div>
+  <div class="stat"><div class="sn" id="sE" style="color:var(--yellow)">0</div><div class="sl">استث.</div></div>
+  <div class="stat"><div class="sn" id="sQ19" style="color:var(--purple)">+0%</div><div class="sl">Q19</div></div>
+</div>
+
+<div class="phase">
+  <div class="ph"><div class="phn" id="phT">--</div><div class="phl">الجلسة</div></div>
+  <div class="ph"><div class="phn" id="phQ">--</div><div class="phl">Q20</div></div>
+  <div class="ph"><div class="phn" id="phM">00:00</div><div class="phl">المدة</div></div>
+</div>
+
+<div class="sig-wrap">
+  <div class="sig-box" id="sigBox">
+    <div id="sigArr" style="font-size:20px;">📊</div>
+    <div class="sig-mid">
+      <div class="sig-val" id="sigVal">أدخل جولة</div>
+      <div class="sig-type" id="sigType">🤖 AI جاهز</div>
+    </div>
+    <div class="sig-r">
+      <div class="sig-pct" id="sigPct">--</div>
+      <div class="sig-lbl" id="sigLbl">--</div>
+      <div class="sig-diff" id="sigDiff"></div>
+    </div>
+  </div>
+</div>
+
+<div class="bars">
+  <div class="bar-item">
+    <div class="bar-lbl">🟢 UP%</div>
+    <div class="bar-track"><div class="bar-fill" id="bUp" style="width:50%;background:var(--green)"></div></div>
+    <div class="bar-pct" id="bUpP" style="color:var(--green)">50%</div>
+  </div>
+  <div class="bar-item">
+    <div class="bar-lbl">🔴 DOWN%</div>
+    <div class="bar-track"><div class="bar-fill" id="bDn" style="width:50%;background:var(--red)"></div></div>
+    <div class="bar-pct" id="bDnP" style="color:var(--red)">50%</div>
+  </div>
+</div>
+
+<div class="q-chips" id="qChips"></div>
+
+<div class="numpad-wrap">
+  <div class="disp-row">
+    <div class="j-badge" id="jBadge">j1</div>
+    <div class="disp" id="disp">0.00</div>
+  </div>
+  <div class="numpad" id="numpad">
+    <button class="nk" data-v="1">1</button>
+    <button class="nk" data-v="2">2</button>
+    <button class="nk" data-v="3">3</button>
+    <button class="nk" data-v="4">4</button>
+    <button class="nk" data-v="5">5</button>
+    <button class="nk" data-v="6">6</button>
+    <button class="nk" data-v="7">7</button>
+    <button class="nk" data-v="8">8</button>
+    <button class="nk" data-v="9">9</button>
+    <button class="nk clr" data-action="clr">CLR</button>
+    <button class="nk" data-v="0">0</button>
+    <button class="nk dot" data-v=".">.</button>
+    <button class="nk del" data-action="del">⌫</button>
+    <button class="nk" data-v="00">00</button>
+    <button class="nk ok" id="okBtn" data-action="ok" disabled>✓</button>
+  </div>
+</div>
+</div>
+
+<!-- OVERLAYS -->
+<div class="overlay" id="histOv">
+  <div class="ov-hdr"><strong>📋 السجل</strong><span id="histCnt" style="font-size:11px;color:var(--muted)">0 جولة</span></div>
+  <div class="ov-list" id="histList"></div>
+  <div class="ov-btm">
+    <button class="ov-btn" id="cpyBtn" style="border-color:var(--blue);color:var(--blue)">📋 نسخ</button>
+    <button class="ov-btn" id="csvBtn" style="border-color:var(--green);color:var(--green)">💾 CSV</button>
+    <button class="ov-btn" id="clsHistBtn" style="border-color:var(--muted);color:var(--muted)">✕</button>
+  </div>
+</div>
+
+<div class="overlay" id="setOv">
+  <div class="ov-hdr"><strong>⚙️ الإعدادات</strong><button class="icon-btn" id="clsSetBtn">✕</button></div>
+  <div class="set-inner">
+    <div class="set-card">
+      <div class="set-title">🤖 الذكاء الاصطناعي</div>
+      <div class="set-row"><span class="set-lbl">النموذج</span><span class="set-val" style="color:var(--purple)">Claude Sonnet</span></div>
+      <div class="set-row"><span class="set-lbl">الحالة</span><span class="set-val" id="aiStatus" style="color:var(--muted)">--</span></div>
+      <div class="set-row"><span class="set-lbl">مفتاح API</span><span class="set-val" id="apiKeyStatus" style="color:var(--red)">❌ غير متوفر</span></div>
+    </div>
+    <div class="set-card">
+      <div class="set-title">🔑 إعدادات API</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">احصل على مفتاحك من console.anthropic.com</div>
+      <input id="apiKeyInput" type="password" placeholder="sk-ant-..." style="width:100%;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:white;font-size:12px;margin-bottom:8px;direction:ltr;">
+      <button id="saveKeyBtn" style="width:100%;background:var(--blue);color:white;border:none;border-radius:8px;padding:10px;font-size:13px;font-weight:800;cursor:pointer;touch-action:manipulation;">💾 حفظ المفتاح</button>
+    </div>
+    <div class="set-card">
+      <div class="set-title">⭐ أفضل أوقات اللعب</div>
+      <div class="set-row"><span class="set-lbl">الاثنين/الثلاثاء 03:30-09:00</span><span class="set-val" style="color:var(--green)">⭐⭐⭐⭐⭐</span></div>
+      <div class="set-row"><span class="set-lbl">أي يوم 09:00-12:00</span><span class="set-val" style="color:var(--blue)">⭐⭐⭐</span></div>
+      <div class="set-row"><span class="set-lbl">أي يوم 15:00-16:30</span><span class="set-val" style="color:var(--blue)">⭐⭐⭐</span></div>
+      <div class="set-row"><span class="set-lbl">17:00-20:00</span><span class="set-val" style="color:var(--yellow)">⭐ تجنب</span></div>
+      <div class="set-row"><span class="set-lbl">20:30-03:30 / سبت-أحد</span><span class="set-val" style="color:var(--red)">❌ ممنوع</span></div>
+    </div>
+    <div class="set-card">
+      <div class="set-title">📊 إحصائيات</div>
+      <div class="set-row"><span class="set-lbl">جلسات محفوظة</span><span class="set-val" id="setTotalSes">0</span></div>
+      <div class="set-row"><span class="set-lbl">إجمالي الجولات</span><span class="set-val" id="setTotalRounds">0</span></div>
+      <div class="set-row"><span class="set-lbl">الإصدار</span><span class="set-val">v6.0 AI</span></div>
+    </div>
+    <div class="set-card">
+      <div class="set-title">🗑️ البيانات</div>
+      <button class="del-btn" id="delDataBtn">🗑️ محو كل البيانات نهائياً</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="repOv">
+  <div class="ov-hdr"><strong>📊 تقرير الجلسة</strong></div>
+  <div class="ov-list" id="repInner"></div>
+</div>
+
+<div class="copy-modal" id="copyModal">
+  <div class="copy-box">
+    <h3>📋 نسخ البيانات</h3>
+    <textarea class="copy-ta" id="copyTa" readonly></textarea>
+    <div class="copy-btns">
+      <button class="copy-btn" id="copySelectBtn" style="background:var(--blue);color:white;">تحديد الكل</button>
+      <button class="copy-btn" id="copyCloseBtn" style="background:var(--s2);color:var(--text);border:1px solid var(--border);">إغلاق</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== AUTH =====
+var ID1='1876034490', PASS2='louck@24';
+
+// ===== STATE =====
+var rounds=[], active=false, sesStart=null, sesTimer=null, q19=0, dv='', repD=null, lockTimer=null;
+var aiAnalyzing=false, lastAiResult=null;
+var ANTHROPIC_API_KEY=localStorage.getItem('anthropic_api_key')||'';
+
+// ===== HELPERS =====
+function f2(n){return('0'+n).slice(-2);}
+function algT(){var n=new Date();return new Date(n.getTime()+3600000-n.getTimezoneOffset()*60000);}
+function $(id){return document.getElementById(id);}
+function showToast(m){var el=$('toast');el.textContent=m;el.classList.add('show');setTimeout(function(){el.classList.remove('show');},2000);}
+
+// ===== CLASSIFY =====
+function cls(v){
+  if(v>=10)return{type:'💥 استثنائية',c:'ex',dir:'ex'};
+  if(v>=4)return{type:'📈 UP قوية',c:'up',dir:'up'};
+  if(v>=2)return{type:'📈 UP',c:'up',dir:'up'};
+  if(v>=1.8)return{type:'📈 رمادية',c:'up',dir:'up'};
+  return{type:'📉 DOWN',c:'dn',dir:'dn'};
+}
+
+// ===== Q23 =====
+function getQ23(t){
+  var h=t.getHours()+t.getMinutes()/60,d=t.getDay();
+  var DN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  var good=d===1||d===2,bad=d===0||d===6;
+  var s,cr,col,den,q1m=1,q3m=1,q6m=1,q7m=1,q8m=1;
+  if(h>=3.5&&h<7){s='⭐⭐⭐⭐⭐';cr='فجر صافٍ';col='#22c55e';den='متوازن';q1m=.8;q6m=1.2;q7m=.7;q8m=.8;}
+  else if(h>=7&&h<9){s=good?'⭐⭐⭐⭐⭐':'⭐⭐⭐⭐';cr='عقل صافٍ';col='#22c55e';den='متوازن';q1m=.9;q6m=1.1;}
+  else if(h>=9&&h<12){s=good?'⭐⭐⭐⭐':'⭐⭐⭐';cr='عمل/جامعة';col='#3b82f6';den='معتدل';}
+  else if(h>=12&&h<15){s='⭐⭐';cr='متسرعون';col='#eab308';den='DOWN خفيف';q1m=1.1;q3m=1.1;q6m=.9;}
+  else if(h>=15&&h<17){s=good?'⭐⭐⭐⭐':'⭐⭐⭐';cr='هدوء';col='#3b82f6';den='معتدل';}
+  else if(h>=17&&h<20){s=bad?'⭐':'⭐⭐';cr='ذروة FOMO';col='#ef4444';den='DOWN ثقيل';q1m=1.3;q3m=1.3;q6m=.7;q7m=1.3;q8m=1.3;}
+  else if(h>=20&&h<20.5){s='⭐⭐';cr='المغرب';col='#eab308';den='متذبذب';q1m=1.2;q3m=1.2;q6m=.8;}
+  else if(h>=20.5&&h<22){s='❌';cr='ذروة كاملة';col='#ef4444';den='فوضوي';q1m=1.4;q3m=1.4;q6m=.6;q7m=1.4;q8m=1.3;}
+  else{s='❌';cr='سهاريون';col='#ef4444';den='فوضوي';q1m=1.3;q3m=1.3;q6m=.7;q7m=1.3;q8m=1.2;}
+  if(bad){if(s==='⭐⭐⭐⭐⭐')s='⭐⭐⭐';else if(s==='⭐⭐⭐⭐')s='⭐⭐';else if(s==='⭐⭐⭐')s='⭐';}
+  return{stars:s,crowd:cr,color:col,density:den,day:DN[d],q1m:q1m,q3m:q3m,q6m:q6m,q7m:q7m,q8m:q8m};
+}
+
+// ===== PROMPT BUILDER =====
+function buildPrompt(){
+  var t=algT(), q23=getQ23(t), n=rounds.length;
+  var up=rounds.filter(function(r){return cls(r.val).dir==='up';}).length;
+  var ex=rounds.filter(function(r){return cls(r.val).dir==='ex';}).length;
+  var dn=n-up-ex;
+  var vals=rounds.map(function(r){return r.val;}).join(', ');
+  var last5=rounds.slice(-5).map(function(r){return r.val;}).join(', ');
+  var ds=0,us=0;
+  for(var i=rounds.length-1;i>=0;i--){
+    var c=cls(rounds[i].val);
+    if(c.dir==='dn'||c.dir==='ex'){if(us>0)break;ds++;}else{if(ds>0)break;us++;}
+  }
+  var ctx=dp>.55?'DOWN مهيمنة':up2>.55?'UP مهيمنة':ex2>.12?'كثيفة استثنائيات':'متوازنة';
+  var dp2=dn/n,up2=up/n,ex2=ex/n;
+
+  return 'أنت محلل استراتيجية Crash متخصص. طبّق هذه القواعد بدقة:\n\n'+
+  'Q1: 3-4 متشابهة ∴ عكسها\n'+
+  'Q2: '+ds+'j DOWN متتالية – عتبة متكيّفة مع الكثافة والتكرار والنجاح\n'+
+  'Q2+: 4-5 DOWN < 1.80 ∴ UP قوية | Q2++: 5+ DOWN < 1.50 ∴ UP مؤكدة\n'+
+  'Q3: > 10x ∴ DOWN داعمة (أضعف في UP مهيمنة)\n'+
+  'Q4: > 4.00 ∴ DOWN داعمة (أضعف في UP مهيمنة)\n'+
+  'Q5: استث. + UP ∴ DOWN داعمة\n'+
+  'Q6: 3+ UP > 2.50 ∴ DOWN (أضعف في UP مهيمنة بـ40%)\n'+
+  'Q7: DOWN واحدة في جلسة DOWN ∴ خفض 15%\n'+
+  'Q8: دورية استثنائيات ∴ توقع القادمة\n'+
+  'Q9: 1.80-2.20 رمادية ∴ تُضعف الإشارة\n'+
+  'Q11: DOWN أو UP > 70% ∴ عكس الجمهور\n'+
+  'Q13: ذعر/جشع/انتقام/ثقة/اتباع ∴ عكس كل نمط\n'+
+  'Q17: 20j بدون إشارة ∴ تحذير\n'+
+  'Q18: استثنائيتان متتاليتان ∴ Q3 أقوى\n'+
+  'Q19: نجاح +5% | فشل -10% (الحالي: '+(q19>=0?'+':'')+q19+'%)\n'+
+  'Q20: اضبط الأوزان كل 5j: كثافة + تكرار + نجاح\n'+
+  'Q21: تكرار Q ∴ وزنها ×0.5→×1.5\n'+
+  'Q22: فرق < 10% ∴ لا إشارة\n'+
+  'Q23: الوقت '+f2(t.getHours())+':'+f2(t.getMinutes())+' '+q23.day+' '+q23.stars+' (فعّال j1-j9 فقط)\n'+
+  'Q24: مباريات/رمضان/أعياد ∴ تحذير\n'+
+  'Q25: UP مهيمنة + 2 UP متتاليتان ∴ داعم UP +20\n\n'+
+  'السياق: '+ctx+' | UP '+Math.round(up/n*100)+'% | DOWN '+Math.round(dn/n*100)+'% | استث. '+Math.round(ex/n*100)+'%\n'+
+  'المتتالية الحالية: '+ds+'j DOWN أو '+us+'j UP\n'+
+  'آخر 5: '+last5+'\n'+
+  'كل البيانات: '+vals+'\n\n'+
+  'أعطِ الإشارة فقط في JSON بدون أي نص:\n'+
+  '{"signal":"🟢UP أو 🔴DOWN أو ⚫لا إشارة","up_pct":رقم,"dn_pct":رقم,"confidence":"قوية أو معتدلة أو ضعيفة","active_rules":["Q2×'+ds+'","..."],"explanation":"جملة واحدة بالعربية","q19_change":رقم}';
+}
+
+// ===== AI ANALYSIS =====
+async function analyzeWithAI(){
+  if(!rounds.length||aiAnalyzing)return;
+  if(!ANTHROPIC_API_KEY){
+    showAIResult(null,'❌ أدخل مفتاح API في ⚙️');return;
+  }
+  aiAnalyzing=true;
+  $('sigType').innerHTML='<span class="spinner"></span> Claude يحلل...';
+  $('sigBox').style.borderColor='#a855f755';
+  try{
+    var resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key':ANTHROPIC_API_KEY,
+        'anthropic-version':'2023-06-01',
+        'dangerously-allow-browser':'true'
+      },
+      body:JSON.stringify({
+        model:'claude-sonnet-4-6',
+        max_tokens:500,
+        messages:[{role:'user',content:buildPrompt()}]
+      })
+    });
+    if(!resp.ok){var e=await resp.json();throw new Error(e.error?e.error.message:'API Error');}
+    var data=await resp.json();
+    var text=data.content[0].text.replace(/```json|```/g,'').trim();
+    var m=text.match(/\{[\s\S]*\}/);
+    if(m){
+      var r=JSON.parse(m[0]);
+      lastAiResult=r;
+      showAIResult(r,null);
+      if(r.q19_change)q19=Math.max(-30,Math.min(50,q19+(r.q19_change||0)));
+      $('sQ19').textContent=(q19>=0?'+':'')+q19+'%';
+      if(rounds.length)rounds[rounds.length-1].signal=r.signal||'⚫';
+      updateHistSignal(r.signal||'⚫');
+      $('aiStatus').textContent='✅ j'+rounds.length;
+      $('aiStatus').style.color='var(--green)';
+      saveCurrentSession();
+    }else throw new Error('JSON parse error');
+  }catch(e){
+    showAIResult(null,'⚠️ '+e.message.slice(0,40));
+    $('aiStatus').textContent='⚠️ خطأ';
+    $('aiStatus').style.color='var(--yellow)';
+  }
+  aiAnalyzing=false;
+}
+
+function showAIResult(r,errMsg){
+  if(errMsg){
+    $('sigType').textContent=errMsg;
+    $('sigBox').style.borderColor='var(--border)';
+    return;
+  }
+  var isUp=r.signal&&r.signal.indexOf('🟢')>=0;
+  var isDn=r.signal&&r.signal.indexOf('🔴')>=0;
+  var diff=Math.abs((r.up_pct||50)-(r.dn_pct||50));
+  var pct=isUp?r.up_pct:r.dn_pct;
+  $('sigPct').textContent=(!isUp&&!isDn)?'⚫':(isUp?'🟢':'🔴')+pct+'%';
+  $('sigPct').style.color=isUp?'#22c55e':isDn?'#ef4444':'#64748b';
+  $('sigLbl').textContent=r.confidence||'--';
+  $('sigDiff').textContent='فرق '+diff+'%'+(diff>=25?' ✅':'');
+  $('sigDiff').style.color=diff>=25?'#22c55e':diff>=15?'#3b82f6':'#f59e0b';
+  $('sigType').textContent=r.active_rules?r.active_rules.slice(0,3).join(' | '):'--';
+  $('sigBox').style.borderColor=isUp?'#22c55e55':isDn?'#ef444455':'var(--border)';
+  $('bUp').style.width=(r.up_pct||50)+'%';$('bUpP').textContent=(r.up_pct||50)+'%';
+  $('bDn').style.width=(r.dn_pct||50)+'%';$('bDnP').textContent=(r.dn_pct||50)+'%';
+  // chips
+  var qc=$('qChips');qc.innerHTML='';
+  var cc={green:'#22c55e',red:'#ef4444',yellow:'#f59e0b',blue:'#3b82f6',muted:'#64748b',purple:'#a855f7'};
+  (r.active_rules||[]).forEach(function(q){
+    var ch=document.createElement('div');ch.className='chip';ch.textContent=q;
+    var col=q.indexOf('Q2')>=0?'green':q.indexOf('Q6')>=0?'red':q.indexOf('Q8')>=0||q.indexOf('Q3')>=0?'yellow':'muted';
+    ch.style.borderColor=cc[col];ch.style.color=cc[col];qc.appendChild(ch);
+  });
+  if(r.explanation){
+    var exp=document.createElement('div');exp.className='chip';
+    exp.textContent='🤖 '+r.explanation;
+    exp.style.borderColor='#a855f7';exp.style.color='#a855f7';
+    qc.appendChild(exp);
+  }
+  if(isUp&&diff>=15&&navigator.vibrate)navigator.vibrate([80,40,80]);
+  else if(isDn&&diff>=15&&navigator.vibrate)navigator.vibrate([60,30,60]);
+}
+
+function updateHistSignal(sig){
+  var list=$('histList');
+  if(!list.firstChild)return;
+  var el=list.firstChild.querySelector('.hi-s');
+  if(el){
+    var isUp=sig.indexOf('🟢')>=0,isDn=sig.indexOf('🔴')>=0;
+    el.textContent=sig;
+    el.style.color=isUp?'#22c55e':isDn?'#ef4444':'#64748b';
+  }
+}
+
+// ===== SESSION =====
+function startSession(){
+  active=true;sesStart=new Date();rounds=[];q19=0;lastAiResult=null;
+  $('btnStart').disabled=true;$('btnEnd').disabled=false;$('okBtn').disabled=false;
+  $('sesState').textContent='🔴';$('sesState').style.color='#ef4444';
+  sesTimer=setInterval(function(){
+    var d=Math.floor((new Date()-sesStart)/1000);
+    $('phM').textContent=f2(Math.floor(d/60))+':'+f2(d%60);
+    $('phM').style.color='var(--text)';
+  },1000);
+  $('histList').innerHTML='';$('histCnt').textContent='0 جولة';
+  localStorage.removeItem('crash_current');
+  dv='';updateDisp();updateClock();
+  $('sigVal').textContent='أدخل جولة';$('sigType').textContent='🤖 AI جاهز';
+  $('sigPct').textContent='--';$('sigLbl').textContent='--';$('sigDiff').textContent='';
+  $('sigBox').style.borderColor='var(--border)';$('qChips').innerHTML='';
+  showToast('▶ بدأت الجلسة');
+}
+
+function endSession(){
+  if(!rounds.length){showToast('لا بيانات');return;}
+  active=false;clearInterval(sesTimer);
+  $('btnStart').disabled=false;$('btnEnd').disabled=true;$('okBtn').disabled=true;
+  $('sesState').textContent='⏸';$('sesState').style.color='var(--muted)';
+  saveSession();localStorage.removeItem('crash_current');
+  showReport();
+}
+
+function newSession(){
+  $('repOv').classList.remove('show');
+  rounds=[];q19=0;dv='';lastAiResult=null;
+  $('histList').innerHTML='';$('histCnt').textContent='0 جولة';
+  $('jBadge').textContent='j1';$('phM').textContent='00:00';
+  $('phT').textContent='--';$('phQ').textContent='--';
+  $('sT').textContent='0';$('sU').textContent='0';$('sD').textContent='0';$('sE').textContent='0';$('sQ19').textContent='+0%';
+  $('sigVal').textContent='أدخل جولة';$('sigType').textContent='🤖 AI جاهز';
+  $('sigPct').textContent='--';$('sigPct').style.color='var(--muted)';
+  $('sigLbl').textContent='--';$('sigDiff').textContent='';
+  $('sigBox').style.borderColor='var(--border)';$('qChips').innerHTML='';
+  $('bUp').style.width='50%';$('bUpP').textContent='50%';
+  $('bDn').style.width='50%';$('bDnP').textContent='50%';
+  updateDisp();showToast('🔄 جديدة');
+}
+
+// ===== NUMPAD =====
+function kp(ch){
+  if(!active){showToast('اضغط ابدأ أولاً');return;}
+  if(ch==='00'){if(dv.length&&!dv.endsWith('.'))dv+='00';}
+  else if(ch==='.'){if(!dv.includes('.'))dv+=ch;}
+  else dv+=ch;
+  if(dv.length>7)dv=dv.slice(0,7);
+  updateDisp();
+}
+function kpDel(){if(!active){showToast('اضغط ابدأ أولاً');return;}dv=dv.slice(0,-1);updateDisp();}
+function kpClr(){dv='';updateDisp();}
+function updateDisp(){
+  $('disp').textContent=dv||'0.00';
+  $('disp').style.borderColor=dv?'var(--blue)':'var(--border)';
+}
+
+function confirmRound(){
+  if(!active){showToast('اضغط ابدأ أولاً');return;}
+  var v=parseFloat(dv);
+  if(isNaN(v)||v<1){showToast('قيمة غير صحيحة ❌');return;}
+  // Q19 update
+  if(rounds.length&&lastAiResult){
+    var prev=rounds[rounds.length-1].signal;
+    if(prev&&prev.indexOf('🟢')>=0){
+      if(cls(v).dir==='up')q19=Math.min(q19+5,50);
+      else{q19=Math.max(q19-10,-30);if(q19<=-20)showToast('⚠️ Q12: راجع الجلسة');}
+    }else if(prev&&prev.indexOf('🔴')>=0){
+      if(cls(v).dir==='dn'||cls(v).dir==='ex')q19=Math.min(q19+5,50);
+      else q19=Math.max(q19-10,-30);
+    }
+  }
+  var t=algT(),ts=f2(t.getHours())+':'+f2(t.getMinutes())+':'+f2(t.getSeconds());
+  var r={num:rounds.length+1,val:v,time:ts,signal:'⏳'};
+  rounds.push(r);
+  updateStats();updatePhase();addHist(r);
+  $('jBadge').textContent='j'+(rounds.length+1);
+  $('histCnt').textContent=rounds.length+' جولة';
+  $('sigArr').textContent=cls(v).dir==='ex'?'💥':cls(v).dir==='up'?'📈':'📉';
+  $('sigVal').textContent=v.toFixed(2)+'x';
+  $('sigVal').style.color=cls(v).c==='up'?'#22c55e':cls(v).c==='ex'?'#f59e0b':'#ef4444';
+  if(navigator.vibrate)navigator.vibrate(15);
+  dv='';updateDisp();
+  analyzeWithAI();
+}
+
+// ===== UI =====
+function updateClock(){
+  var t=algT(),q23=getQ23(t);
+  $('clk').textContent=f2(t.getHours())+':'+f2(t.getMinutes());
+  $('starsV').textContent=q23.stars;$('crowdB').textContent=q23.crowd;$('dayB').textContent=q23.day;
+  $('starsRow').style.borderBottomColor=q23.color+'44';
+  $('denPill').textContent=q23.density;$('denPill').style.borderColor=q23.color;$('denPill').style.color=q23.color;
+}
+
+function updateStats(){
+  var n=rounds.length,up=0,ex=0;
+  for(var i=0;i<n;i++){var c=cls(rounds[i].val);if(c.dir==='up')up++;else if(c.dir==='ex')ex++;}
+  $('sT').textContent=n;$('sU').textContent=up;$('sD').textContent=n-up-ex;$('sE').textContent=ex;
+  $('sQ19').textContent=(q19>=0?'+':'')+q19+'%';
+}
+
+function updatePhase(){
+  if(rounds.length<5)return;
+  var n=rounds.length,dn=0,up=0,ex=0;
+  for(var i=0;i<n;i++){var c=cls(rounds[i].val);if(c.dir==='dn')dn++;else if(c.dir==='up')up++;else ex++;}
+  var dp=dn/n,up2=up/n,ep=ex/n;
+  var tp='متوازنة',tc='#3b82f6';
+  if(dp>.55){tp='DOWN مهيمنة';tc='#ef4444';}
+  else if(up2>.55){tp='UP مهيمنة';tc='#22c55e';}
+  else if(ep>.12){tp='كثيفة استث.';tc='#f59e0b';}
+  if(rounds.length<10)tp+=' (Q23 '+rounds.length+'/10)';
+  $('phT').textContent=tp;$('phT').style.color=tc;
+  var q20='معتدل';
+  if(dp>.55)q20='Q2↑40%';else if(up2>.55)q20='Q6↑40%';else if(ep>.12)q20='Q8↑30%';
+  $('phQ').textContent=q20;$('phQ').style.color='#3b82f6';
+}
+
+function addHist(r){
+  var c=cls(r.val),list=$('histList');
+  var el=document.createElement('div');el.className='hi';
+  el.innerHTML='<span class="hi-j">j'+r.num+'</span><span class="hi-v '+c.c+'">'+r.val.toFixed(2)+'</span><span class="hi-t">'+c.type+'</span><span class="hi-s" style="color:#64748b">'+r.signal+'</span><span class="hi-tm">'+r.time+'</span>';
+  list.insertBefore(el,list.firstChild);
+}
+
+// ===== STORAGE =====
+function saveSession(){
+  if(!rounds.length)return;
+  var t=algT(),q23=getQ23(t);
+  var up=0,ex=0;
+  for(var i=0;i<rounds.length;i++){var c=cls(rounds[i].val);if(c.dir==='up')up++;else if(c.dir==='ex')ex++;}
+  var ses={date:t.getDate()+'/'+(t.getMonth()+1),time:f2(t.getHours())+':'+f2(t.getMinutes()),day:q23.day,rounds:rounds.length,up:up,dn:rounds.length-up-ex,ex:ex,q19:q19};
+  var all=JSON.parse(localStorage.getItem('crash_sessions')||'[]');
+  all.push(ses);if(all.length>50)all=all.slice(-50);
+  localStorage.setItem('crash_sessions',JSON.stringify(all));
+}
+function saveCurrentSession(){
+  localStorage.setItem('crash_current',JSON.stringify({rounds:rounds,q19:q19}));
+}
+function loadSavedSession(){
+  var saved=localStorage.getItem('crash_current');
+  if(!saved)return;
+  try{
+    var d=JSON.parse(saved);
+    if(d&&d.rounds&&d.rounds.length){
+      rounds=d.rounds;q19=d.q19||0;
+      rounds.forEach(function(r){addHist(r);});
+      $('jBadge').textContent='j'+(rounds.length+1);
+      $('histCnt').textContent=rounds.length+' جولة';
+      updateStats();updatePhase();
+      showToast('✅ استُعيدت '+rounds.length+' جولة');
+    }
+  }catch(e){}
+}
+function updateSetStats(){
+  var all=JSON.parse(localStorage.getItem('crash_sessions')||'[]');
+  $('setTotalSes').textContent=all.length;
+  var tot=0;all.forEach(function(s){tot+=s.rounds||0;});
+  $('setTotalRounds').textContent=tot;
+  var ks=$('apiKeyStatus');
+  if(ks){ks.textContent=ANTHROPIC_API_KEY?'✅ متوفر':'❌ غير متوفر';ks.style.color=ANTHROPIC_API_KEY?'var(--green)':'var(--red)';}
+  var inp=$('apiKeyInput');
+  if(inp&&ANTHROPIC_API_KEY)inp.placeholder='sk-ant-•••'+ANTHROPIC_API_KEY.slice(-4);
+}
+
+// ===== COPY =====
+function showCopyModal(txt){$('copyTa').value=txt;$('copyModal').classList.add('show');setTimeout(function(){$('copyTa').select();},100);}
+function copyForClaude(){
+  if(!rounds.length){showToast('لا بيانات');return;}
+  var t=algT(),q23=getQ23(t);
+  var DN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  showCopyModal('📊 Crash v6.0 | '+DN[t.getDay()]+' '+f2(t.getHours())+':'+f2(t.getMinutes())+' UTC+1 | '+q23.stars+'\n'+rounds.length+' جولة:\n'+rounds.map(function(r){return r.val;}).join(', '));
+}
+function exportCSV(){
+  if(!rounds.length){showToast('لا بيانات');return;}
+  var t=algT(),q23=getQ23(t);
+  var csv='# Crash v6.0 | '+t.getDate()+'-'+(t.getMonth()+1)+' | '+q23.day+'\nجولة,قيمة,نوع,إشارة,وقت\n';
+  for(var i=0;i<rounds.length;i++){var r=rounds[i];csv+=r.num+','+r.val+','+cls(r.val).type+','+r.signal+','+r.time+'\n';}
+  showCopyModal(csv);
+}
+
+// ===== REPORT =====
+function showReport(){
+  var t=algT(),q23=getQ23(t),n=rounds.length,up=0,ex=0;
+  for(var i=0;i<n;i++){var c=cls(rounds[i].val);if(c.dir==='up')up++;else if(c.dir==='ex')ex++;}
+  var dn=n-up-ex,sig=0;
+  for(var i=0;i<n;i++){if(rounds[i].signal&&rounds[i].signal!=='⚫'&&rounds[i].signal!=='⏳')sig++;}
+  var dur=sesStart?Math.floor((new Date()-sesStart)/1000):0;
+  repD={t:t,q23:q23,n:n,up:up,dn:dn,ex:ex,sig:sig,dur:f2(Math.floor(dur/60))+':'+f2(dur%60)};
+  $('repInner').innerHTML='<div style="padding:14px;">'+
+    '<div style="font-size:20px;font-weight:800;color:var(--blue);text-align:center;margin-bottom:14px;">📊 تقرير الجلسة</div>'+
+    '<div class="rep-card">'+
+    '<div class="rep-row"><span class="rep-lbl">اليوم</span><span class="rep-val">'+q23.day+'</span></div>'+
+    '<div class="rep-row"><span class="rep-lbl">التاريخ</span><span class="rep-val">'+t.getDate()+'/'+(t.getMonth()+1)+'/'+t.getFullYear()+'</span></div>'+
+    '<div class="rep-row"><span class="rep-lbl">الوقت UTC+1</span><span class="rep-val">'+f2(t.getHours())+':'+f2(t.getMinutes())+'</span></div>'+
+    '<div class="rep-row"><span class="rep-lbl">المدة</span><span class="rep-val">'+repD.dur+'</span></div>'+
+    '<div class="rep-row"><span class="rep-lbl">جودة الوقت</span><span class="rep-val">'+q23.stars+'</span></div></div>'+
+    '<div class="rep-card">'+
+    '<div class="rep-row"><span class="rep-lbl">إجمالي</span><span class="rep-val" style="color:#3b82f6">'+n+'</span></div>'+
+    '<div class="rep-row"><span class="rep-lbl">UP</span><span class="rep-val" style="color:#22c55e">'+up+' ('+(n?Math.round(up/n*100):0)+'%)</span></div>'+
+    '<div class="rep-row"><span class="rep-lbl">DOWN</span><span class="rep-val" style="color:#ef4444">'+dn+' ('+(n?Math.round(dn/n*100):0)+'%)</span></div>'+
+    '<div class="rep-row"><span class="rep-lbl">استثنائيات</span><span class="rep-val" style="color:#f59e0b">'+ex+'</span></div>'+
+    '<div class="rep-row"><span class="rep-lbl">إشارات AI</span><span class="rep-val">'+sig+'</span></div>'+
+    '<div class="rep-row"><span class="rep-lbl">Q19</span><span class="rep-val" style="color:#a855f7">'+(q19>=0?'+':'')+q19+'%</span></div></div>'+
+    '<div class="rep-btns">'+
+    '<button class="rep-btn" id="repCpyBtn" style="background:#3b82f6;color:white;">📋 نسخ</button>'+
+    '<button class="rep-btn" id="repNewBtn" style="background:#22c55e;color:white;">🔄 جديدة</button>'+
+    '</div></div>';
+  $('repOv').classList.add('show');
+  addEv('repCpyBtn',function(){
+    var vals=rounds.map(function(r){return r.val;}).join(', ');
+    var aiEx=lastAiResult?lastAiResult.explanation:'--';
+    showCopyModal('📊 Crash v6.0 | '+repD.q23.day+' '+f2(repD.t.getHours())+':'+f2(repD.t.getMinutes())+' UTC+1\n'+repD.dur+' | '+repD.q23.stars+'\nجولات: '+repD.n+' | UP: '+repD.up+' | DOWN: '+repD.dn+'\nإشارات: '+repD.sig+' | Q19: '+(q19>=0?'+':'')+q19+'%\nAI: '+aiEx+'\n\n'+vals);
+  });
+  addEv('repNewBtn',newSession);
+}
+
+// ===== AUTH =====
+function initAuth(){
+  function doLogin(){
+    var id=$('loginId').value.trim(),pass=$('loginPass').value.trim();
+    var ok=(id===ID1&&pass===PASS2)||(id===ID1&&pass==='')||(pass===PASS2);
+    if(ok){
+      $('pinError').textContent='';$('pinScreen').classList.add('hide');
+      var ma=$('mainApp');ma.style.display='flex';ma.style.flexDirection='column';ma.style.height='100%';
+      updateClock();loadSavedSession();resetLockTimer();
+    }else{
+      $('pinError').textContent='معرّف أو كلمة سر خاطئة ❌';
+      if(navigator.vibrate)navigator.vibrate([100,50,100]);
+      setTimeout(function(){$('pinError').textContent='';},2500);
+    }
+  }
+  $('loginBtn').addEventListener('touchend',function(e){e.preventDefault();doLogin();});
+  $('loginBtn').addEventListener('click',doLogin);
+  $('togglePass').addEventListener('click',function(){var i=$('loginPass');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'👁':'🙈';});
+  $('loginPass').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin();});
+  $('loginId').addEventListener('keydown',function(e){if(e.key==='Enter')$('loginPass').focus();});
+}
+function lockApp(){clearTimeout(lockTimer);if(active)clearInterval(sesTimer);$('pinScreen').classList.remove('hide');$('mainApp').style.display='none';$('loginId').value='';$('loginPass').value='';}
+function resetLockTimer(){clearTimeout(lockTimer);lockTimer=setTimeout(lockApp,5*60*1000);}
+document.addEventListener('touchstart',resetLockTimer);
+document.addEventListener('click',resetLockTimer);
+
+// ===== EVENTS =====
+function addEv(id,fn){var el=$(id);if(!el)return;el.addEventListener('touchend',function(e){e.preventDefault();fn();});el.addEventListener('click',fn);}
+addEv('btnStart',startSession);
+addEv('btnEnd',endSession);
+addEv('histBtn',function(){$('histOv').classList.add('show');});
+addEv('setBtn',function(){$('setOv').classList.add('show');updateSetStats();});
+addEv('lockBtn',lockApp);
+addEv('cpyBtn',copyForClaude);
+addEv('csvBtn',exportCSV);
+addEv('clsHistBtn',function(){$('histOv').classList.remove('show');});
+addEv('clsSetBtn',function(){$('setOv').classList.remove('show');});
+addEv('saveKeyBtn',function(){
+  var key=$('apiKeyInput').value.trim();
+  if(key){ANTHROPIC_API_KEY=key;localStorage.setItem('anthropic_api_key',key);showToast('✅ تم حفظ المفتاح');updateSetStats();}
+  else showToast('أدخل المفتاح أولاً ❌');
+});
+addEv('delDataBtn',function(){
+  if(confirm('محو كل البيانات نهائياً؟')){localStorage.clear();rounds=[];q19=0;ANTHROPIC_API_KEY='';$('histList').innerHTML='';showToast('✅ تم الحذف');$('setOv').classList.remove('show');newSession();}
+});
+addEv('copySelectBtn',function(){$('copyTa').select();showToast('حدد وانسخ');});
+addEv('copyCloseBtn',function(){$('copyModal').classList.remove('show');});
+
+var numpad=$('numpad');
+function handleNumpad(e){
+  var btn=e.target.closest('.nk');if(!btn)return;
+  if(e.type==='touchend')e.preventDefault();
+  var v=btn.getAttribute('data-v'),a=btn.getAttribute('data-action');
+  if(a==='ok')confirmRound();else if(a==='del')kpDel();else if(a==='clr')kpClr();else if(v)kp(v);
+}
+numpad.addEventListener('touchend',handleNumpad);
+numpad.addEventListener('click',handleNumpad);
+
+// INIT
+initAuth();
+updateClock();
+setInterval(updateClock,60000);
+
+// PWA Service Worker
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+</script>
+</body>
+</html>
